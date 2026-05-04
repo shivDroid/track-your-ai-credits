@@ -47,6 +47,12 @@ drizzle/meta/
 # supabase
 .supabase/
 
+# agent skills — restore with `npx skills experimental_install`
+.agents/
+.claude/
+.windsurf/
+
+
 # logs
 logs/
 *.log
