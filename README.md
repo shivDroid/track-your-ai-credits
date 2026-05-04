@@ -10,19 +10,85 @@ A multi-tenant SaaS for tracking AI platform credits, subscription renewals, and
 - **Per-credit-pool todos** — keep a list of things to do with a given pool before it expires.
 - **Purpose tags** — segregate credits by intended use (client work, side project, experiments).
 
-## Status
-
-Pre-MVP. Architecture and security model agreed; foundation in progress.
-
 ## Stack
 
 - Next.js 15 (App Router) + TypeScript
 - Supabase (Postgres + Auth + RLS + cron)
-- Drizzle ORM
-- Tailwind + shadcn/ui
+- Drizzle ORM + postgres-js driver
+- Tailwind + shadcn-style primitives
 - Resend (transactional email)
 - Vercel (hosting)
 
-## Security posture
+## Local setup
 
-Sensitive data — accounts, credit balances, renewal info — is rendered via Server Components only. No raw rows reach the browser. Postgres RLS enforces per-user isolation at the DB layer. See [SECURITY.md](./SECURITY.md) once added.
+### 1. Install dependencies
+
+```bash
+pnpm install
+```
+
+### 2. Environment variables
+
+Copy `.env.example` → `.env.local` and fill in the values from your Supabase project:
+
+```bash
+cp .env.example .env.local
+```
+
+You need:
+
+- `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` — Project Settings → API
+- `SUPABASE_SERVICE_ROLE_KEY` — same page, secret key (server-only)
+- `DATABASE_URL` — Project Settings → Database → Connection string → "Session pooler". Replace `[YOUR-PASSWORD]` with the database password.
+- `RESEND_API_KEY` — from resend.com (free tier OK)
+- `ENCRYPTION_KEY` — generate with `openssl rand -hex 32` (used for pgcrypto encryption of account emails)
+
+### 3. Run migrations + seed catalog
+
+```bash
+pnpm db:migrate     # creates tables, RLS policies, profile trigger
+pnpm db:seed        # seeds platforms + plans (Veo, Suno, Kie.ai, ElevenLabs, Cursor, Claude, ChatGPT, Gemini, Midjourney, Runway, Perplexity, v0, Lovable, Bolt, Replit, Windsurf)
+pnpm verify:rls     # CI-style check that every table has RLS + a policy
+```
+
+### 4. Start dev server
+
+```bash
+pnpm dev
+```
+
+Open http://localhost:3000 → sign in with magic link.
+
+## Project structure
+
+```
+app/
+  (auth)/login/                  magic-link form
+  (dashboard)/                   gated routes (layout requires session)
+    dashboard/                   main view
+    subscriptions/               list + new + detail (PR #2+)
+    accounts/                    account management (PR #2+)
+  auth/callback/                 Supabase OAuth code exchange
+lib/
+  db/                            Drizzle schema + client (server-only)
+  supabase/                      server + middleware Supabase clients
+  log/redact.ts                  log redaction for sensitive fields
+server-actions/                  all mutations live here
+drizzle/                         generated migrations + handcrafted RLS
+scripts/                         migrate, seed, verify-rls
+middleware.ts                    auth gate + strict security headers
+SECURITY.md                      hard rules for handling user data
+```
+
+## Security
+
+See [SECURITY.md](./SECURITY.md). TL;DR: subscription / account / credit data is rendered via Server Components only; mutations via Server Actions; Postgres RLS enforces per-user isolation as defense-in-depth.
+
+## Roadmap
+
+- **PR #1 (this):** foundation, schema, auth, RLS, seed catalog, dashboard shell.
+- **PR #2:** account + subscription CRUD, balance updates, credit log.
+- **PR #3:** Resend reminders + Supabase cron.
+- **PR #4:** todos + tags.
+- **PR #5:** polish, audit log viewer, data export.
+- **Later:** credits→units catalog, competitive analysis, WhatsApp, integrations.
