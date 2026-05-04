@@ -2,9 +2,7 @@ import { config } from "dotenv";
 config({ path: ".env.local" });
 
 import postgres from "postgres";
-
-const databaseUrl = process.env.DATABASE_URL;
-if (!databaseUrl) throw new Error("DATABASE_URL is not set in .env.local");
+import { buildPostgresOptions } from "../lib/db/connection";
 
 const REQUIRED_RLS_TABLES = [
   "profiles",
@@ -20,7 +18,8 @@ const REQUIRED_RLS_TABLES = [
 ];
 
 async function main() {
-  const sql = postgres(databaseUrl!, { max: 1, prepare: false });
+  const { options } = buildPostgresOptions();
+  const sql = postgres({ ...options, max: 1 });
 
   const rows = await sql<{ tablename: string; rowsecurity: boolean }[]>`
     SELECT tablename, rowsecurity

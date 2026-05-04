@@ -5,9 +5,7 @@ import { drizzle } from "drizzle-orm/postgres-js";
 import { eq } from "drizzle-orm";
 import postgres from "postgres";
 import * as schema from "../lib/db/schema";
-
-const databaseUrl = process.env.DATABASE_URL;
-if (!databaseUrl) throw new Error("DATABASE_URL is not set in .env.local");
+import { buildPostgresOptions } from "../lib/db/connection";
 
 type PlanSeed = {
   slug: string;
@@ -289,7 +287,8 @@ const catalog: PlatformSeed[] = [
 ];
 
 async function main() {
-  const sql = postgres(databaseUrl!, { max: 1, prepare: false });
+  const { options } = buildPostgresOptions();
+  const sql = postgres({ ...options, max: 1 });
   const db = drizzle(sql, { schema });
 
   for (const p of catalog) {

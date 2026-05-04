@@ -6,14 +6,11 @@ import { migrate } from "drizzle-orm/postgres-js/migrator";
 import postgres from "postgres";
 import { readdir, readFile } from "node:fs/promises";
 import { join } from "node:path";
-
-const databaseUrl = process.env.DATABASE_URL;
-if (!databaseUrl) {
-  throw new Error("DATABASE_URL is not set in .env.local");
-}
+import { buildPostgresOptions } from "../lib/db/connection";
 
 async function main() {
-  const sql = postgres(databaseUrl!, { max: 1, prepare: false });
+  const { options } = buildPostgresOptions();
+  const sql = postgres({ ...options, max: 1 });
   const db = drizzle(sql);
 
   console.log("→ Running Drizzle-generated migrations…");
