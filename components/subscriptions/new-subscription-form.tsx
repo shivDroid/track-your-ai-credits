@@ -16,6 +16,13 @@ export type PlatformOption = {
   plans: PlanOption[];
 };
 
+type FieldErrors = Partial<{
+  platformId: string;
+  planId: string;
+  customPlanName: string;
+  label: string;
+}>;
+
 export function NewSubscriptionForm({
   platforms,
   action,
@@ -28,14 +35,37 @@ export function NewSubscriptionForm({
   const [platformId, setPlatformId] = useState<string>("");
   const [useCustom, setUseCustom] = useState(false);
   const [planId, setPlanId] = useState<string>("");
+  const [customPlanName, setCustomPlanName] = useState<string>("");
+  const [label, setLabel] = useState<string>("");
+  const [errors, setErrors] = useState<FieldErrors>({});
 
   const plans = useMemo(
     () => platforms.find((p) => p.id === platformId)?.plans ?? [],
     [platforms, platformId],
   );
 
+  function validate(): FieldErrors {
+    const e: FieldErrors = {};
+    if (!platformId) e.platformId = "Pick a platform.";
+    if (platformId) {
+      if (!useCustom && !planId) e.planId = "Pick a plan from the list.";
+      if (useCustom && !customPlanName.trim())
+        e.customPlanName = "Enter a name for your custom plan.";
+    }
+    if (!label.trim()) e.label = "Add a label so you can identify this account.";
+    return e;
+  }
+
+  function handleSubmit(ev: React.FormEvent<HTMLFormElement>) {
+    const e = validate();
+    if (Object.keys(e).length > 0) {
+      ev.preventDefault();
+      setErrors(e);
+    }
+  }
+
   return (
-    <form action={action} className="space-y-5">
+    <form action={action} onSubmit={handleSubmit} className="space-y-5" noValidate>
       {errorMessage && (
         <div className="rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-800">
           {errorMessage}
@@ -46,21 +76,26 @@ export function NewSubscriptionForm({
         <label className="text-sm font-medium">Platform</label>
         <select
           name="platformId"
-          required
           value={platformId}
           onChange={(e) => {
             setPlatformId(e.target.value);
             setPlanId("");
+            setErrors((prev) => ({ ...prev, platformId: undefined, planId: undefined }));
           }}
-          className="w-full rounded-md border bg-background px-3 py-2 text-sm"
+          className={`w-full rounded-md border bg-background px-3 py-2 text-sm ${errors.platformId ? "border-red-400" : ""}`}
         >
-          <option value="">Pick a platform…</option>
+          <option value="" disabled>
+            Pick a platform…
+          </option>
           {platforms.map((p) => (
             <option key={p.id} value={p.id}>
               {p.name}
             </option>
           ))}
         </select>
+        {errors.platformId && (
+          <p className="text-xs text-red-700">{errors.platformId}</p>
+        )}
       </div>
 
       {platformId && (
@@ -72,6 +107,12 @@ export function NewSubscriptionForm({
               onClick={() => {
                 setUseCustom((v) => !v);
                 setPlanId("");
+                setCustomPlanName("");
+                setErrors((prev) => ({
+                  ...prev,
+                  planId: undefined,
+                  customPlanName: undefined,
+                }));
               }}
               className="text-xs text-muted-foreground underline-offset-2 hover:underline"
             >
@@ -80,24 +121,38 @@ export function NewSubscriptionForm({
           </div>
 
           {!useCustom ? (
-            <select
-              name="planId"
-              required
-              value={planId}
-              onChange={(e) => setPlanId(e.target.value)}
-              className="w-full rounded-md border bg-background px-3 py-2 text-sm"
-            >
-              <option value="">Pick a plan…</option>
-              {plans.map((pl) => (
-                <option key={pl.id} value={pl.id}>
-                  {pl.name}
-                  {pl.monthlyCostUsd !== null
-                    ? ` — $${Number(pl.monthlyCostUsd).toFixed(0)}/mo`
-                    : ""}
-                  {pl.isStudentPlan ? " (student)" : ""}
+            <>
+              <select
+                name="planId"
+                value={planId}
+                onChange={(e) => {
+                  setPlanId(e.target.value);
+                  setErrors((prev) => ({ ...prev, planId: undefined }));
+                }}
+                className={`w-full rounded-md border bg-background px-3 py-2 text-sm ${errors.planId ? "border-red-400" : ""}`}
+              >
+                <option value="" disabled>
+                  Pick a plan…
                 </option>
-              ))}
-            </select>
+                {plans.map((pl) => (
+                  <option key={pl.id} value={pl.id}>
+                    {pl.name}
+                    {pl.monthlyCostUsd !== null
+                      ? ` — $${Number(pl.monthlyCostUsd).toFixed(0)}/mo`
+                      : ""}
+                    {pl.isStudentPlan ? " (student)" : ""}
+                  </option>
+                ))}
+              </select>
+              {errors.planId && (
+                <p className="text-xs text-red-700">{errors.planId}</p>
+              )}
+              {plans.length === 0 && (
+                <p className="text-xs text-muted-foreground">
+                  No plans seeded for this platform — use “Enter custom plan”.
+                </p>
+              )}
+            </>
           ) : (
             <div className="grid gap-3 rounded-md border border-dashed p-3 sm:grid-cols-3">
               <div className="sm:col-span-3">
@@ -107,10 +162,22 @@ export function NewSubscriptionForm({
                 <input
                   type="text"
                   name="customPlanName"
-                  required
+                  value={customPlanName}
+                  onChange={(e) => {
+                    setCustomPlanName(e.target.value);
+                    setErrors((prev) => ({
+                      ...prev,
+                      customPlanName: undefined,
+                    }));
+                  }}
                   placeholder="e.g. Veo Ultra (early access)"
-                  className="mt-1 w-full rounded-md border bg-background px-3 py-2 text-sm"
+                  className={`mt-1 w-full rounded-md border bg-background px-3 py-2 text-sm ${errors.customPlanName ? "border-red-400" : ""}`}
                 />
+                {errors.customPlanName && (
+                  <p className="mt-1 text-xs text-red-700">
+                    {errors.customPlanName}
+                  </p>
+                )}
               </div>
               <div>
                 <label className="text-xs text-muted-foreground">
@@ -147,15 +214,23 @@ export function NewSubscriptionForm({
         <input
           type="text"
           name="label"
-          required
+          value={label}
+          onChange={(e) => {
+            setLabel(e.target.value);
+            setErrors((prev) => ({ ...prev, label: undefined }));
+          }}
           maxLength={80}
           placeholder="e.g. Veo — Personal Gmail"
-          className="w-full rounded-md border bg-background px-3 py-2 text-sm"
+          className={`w-full rounded-md border bg-background px-3 py-2 text-sm ${errors.label ? "border-red-400" : ""}`}
         />
-        <p className="text-xs text-muted-foreground">
-          Helps you tell your accounts apart. Don&apos;t include passwords or
-          tokens.
-        </p>
+        {errors.label ? (
+          <p className="text-xs text-red-700">{errors.label}</p>
+        ) : (
+          <p className="text-xs text-muted-foreground">
+            Helps you tell your accounts apart. Don&apos;t include passwords or
+            tokens.
+          </p>
+        )}
       </div>
 
       <div className="grid gap-3 sm:grid-cols-2">
