@@ -84,6 +84,20 @@ SECURITY.md                      hard rules for handling user data
 
 See [SECURITY.md](./SECURITY.md). TL;DR: subscription / account / credit data is rendered via Server Components only; mutations via Server Actions; Postgres RLS enforces per-user isolation as defense-in-depth.
 
+## Agent skills
+
+The repo uses [skills.sh](https://skills.sh) to vendor AI agent guidance:
+
+```bash
+npx skills experimental_install   # restore .agents/skills/* from skills-lock.json
+```
+
+Two skills are installed:
+- `supabase` — product guidance, auth, RLS, MCP server, security checklist
+- `supabase-postgres-best-practices` — Postgres-specific guidance
+
+Skill content is gitignored; only `skills-lock.json` is committed.
+
 ## Roadmap
 
 - **PR #1 (this):** foundation, schema, auth, RLS, seed catalog, dashboard shell.
