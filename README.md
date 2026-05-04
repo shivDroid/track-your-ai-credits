@@ -106,3 +106,7 @@ Skill content is gitignored; only `skills-lock.json` is committed.
 - **PR #4:** todos + tags.
 - **PR #5:** polish, audit log viewer, data export.
 - **Later:** credits→units catalog, competitive analysis, WhatsApp, integrations.
+
+## Backlog (not blocking any PR)
+
+- **Sticky sessions** — verify Supabase project auth settings (JWT expiry, refresh-token rotation, inactivity timeout) so a single magic-link login lasts the full ~30 days; add UX hint on login page; add an integration test for refresh-after-expiry.
